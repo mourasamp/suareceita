@@ -81,6 +81,20 @@ nav button.n{display:flex;flex-direction:column;align-items:center;font-size:12p
 nav button.n.on{background:var(--mint);color:var(--ink)}
 nav button.n span{font-size:20px}
 .cr{margin-top:36px;text-align:center;font-size:10.5px;color:var(--mute);opacity:.45}.cr a{color:inherit;text-decoration:none}
+#guide{display:none;position:fixed;inset:0;z-index:30;background:var(--bg);overflow-y:auto;padding:calc(env(safe-area-inset-top,0px) + 20px) 18px calc(env(safe-area-inset-bottom,0px) + 24px)}
+.gw{max-width:480px;margin:0 auto;text-align:center}
+.gi{width:84px;height:84px;border-radius:22px;box-shadow:0 8px 20px rgba(0,0,0,.2);margin:6px 0 14px}
+.gw h1{font-size:26px}.gs{color:var(--mute);margin:8px 0 18px}
+.gt{display:inline-flex;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:4px;margin-bottom:18px}
+.gt button{padding:8px 24px;border-radius:999px;font-weight:700;color:var(--mute)}
+.gt button.on{background:var(--pri);color:var(--priink)}
+.gl{list-style:none;padding:0;display:grid;gap:10px;text-align:left;margin-bottom:22px}
+.gl li{display:flex;gap:14px;align-items:flex-start;background:var(--card);border:1px solid var(--line);border-radius:20px;padding:14px}
+.gl li::before{content:none}
+.gn{flex:none;width:30px;height:30px;border-radius:50%;background:var(--mint);display:grid;place-items:center;font-weight:700}
+.gl li>div{flex:1;min-width:0}.gl b{display:block;font-size:16px}.gl p{font-size:14px;color:var(--mute);margin-top:2px}
+.gico{flex:none;width:46px;height:46px;border-radius:14px;background:var(--mint);display:grid;place-items:center;font-size:22px}
+.gb{display:block;width:100%;padding:14px;border-radius:999px;font-weight:700;background:var(--pri);color:var(--priink);font-size:17px}
 .bd{font-size:10px;background:var(--pri);color:var(--priink);border-radius:9px;padding:0 5px;margin-left:2px;vertical-align:top}
 nav .add{width:54px;height:54px;border-radius:18px;background:var(--pri);color:var(--priink);font-size:28px;margin-top:-22px;box-shadow:0 6px 14px rgba(238,90,111,.4)}
 dialog{margin:auto;max-height:90vh;overflow:auto;border:0;border-radius:24px;padding:20px;width:min(92vw,440px);background:var(--card);color:var(--ink)}
@@ -96,6 +110,7 @@ dialog input,dialog textarea{width:100%;border:1px solid var(--line);border-radi
 <div id="app"></div>
 <nav id="nav"></nav>
 <div id="tbar"></div>
+<div id="guide"></div>
 <dialog id="dlg">
 <h2 id="dh">Nova receita</h2>
 <label for="fn">Nome</label><input id="fn" placeholder="Ex.: Wrap de atum">
@@ -126,7 +141,7 @@ function persist(){try{localStorage.setItem("rec-saved",JSON.stringify([...saved
 var DEL=[];try{DEL=JSON.parse(localStorage.getItem("rec-del")||"[]")}catch(e){}
 try{var ED=JSON.parse(localStorage.getItem("rec-edit")||"[]");R=R.filter(function(r){return DEL.indexOf(r.id)<0}).map(function(r){return ED.find(function(e){return e.id===r.id})||r}).concat(JSON.parse(localStorage.getItem("rec-mine")||"[]"))}catch(e){}
 function keep(){try{localStorage.setItem("rec-del",JSON.stringify(DEL));localStorage.setItem("rec-mine",JSON.stringify(R.filter(function(r){return r.cat==="Minhas"})));localStorage.setItem("rec-edit",JSON.stringify(R.filter(function(r){return r.ed&&r.cat!=="Minhas"})))}catch(e){}}
-function delR(id){R=R.filter(function(r){return r.id!==id});if(id<1000)DEL.push(id);saved.delete(id);persist();keep();go("home")}
+function delR(id){R=R.filter(function(r){return r.id!==id});if(id<1000)DEL.push(id);saved.delete(id);DONE=DONE.filter(function(x){return x.id!==id});dnSave();persist();keep();go("home")}
 function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
 function $(i){return document.getElementById(i)}
 function list(){var q=S.q.toLowerCase();return R.filter(function(r){return(!S.cat||r.cat===S.cat)&&(!q||(r.name+" "+r.ing.map(function(i){return i.n}).join(" ")).toLowerCase().indexOf(q)>-1)})}
@@ -150,24 +165,43 @@ function stp(n){S.step=n;if(n>0)wake().then(draw);draw()}
 function toShop(){var r=R.find(function(x){return x.id===S.id}),k=S.sv/r.sv,any=r.ing.some(function(_,n){return S.chk[n]});
 r.ing.forEach(function(i,n){if(any&&S.chk[n])return;var t=itxt(i,k);if(!SH.some(function(s){return s.t===t&&s.r===r.name&&!s.ok}))SH.push({t:t,r:r.name,ok:false})});
 shSave();S.added=1;draw()}
-function credit(){return '<div class="cr">mourasamp · <a href="https://instagram.com/lggmoura" target="_blank" rel="noopener">@lggmoura</a></div>'}
+var GT=(/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1))?0:1;
+function standalone(){try{return navigator.standalone===true||matchMedia("(display-mode: standalone)").matches}catch(e){return false}}
+var SV='<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">';
+var GI={share:SV+'<path d="M12 15V3M8.5 6.5 12 3l3.5 3.5M7 10H6a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7a2 2 0 0 0-2-2h-1"/></svg>',dots:'<svg viewBox="0 0 24 24" width="26" height="26" fill="currentColor"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg>',plus:SV+'<rect x="4" y="4" width="16" height="16" rx="4"/><path d="M12 8v8M8 12h8"/></svg>'};
+var GS=[[["Abra este site no Safari","Se você abriu por dentro do Instagram, WhatsApp ou outro app, toque nos três pontinhos e escolha “Abrir no Safari”.","🧭"],["Toque no botão Compartilhar","É o quadrado com uma seta para cima, na barra de baixo do Safari. Se não aparecer, toque nos três pontinhos (•••) e depois em Compartilhar.",GI.share],["Escolha “Adicionar à Tela de Início”","Deslize a lista para cima até achar essa opção. Em algumas versões ela fica dentro de “Ver Mais”.",GI.plus],["Toque em “Adicionar”","Se quiser, troque o nome antes. Depois toque em Adicionar, no canto superior direito. O ícone aparece na sua tela inicial.","✅"]],
+[["Abra este site no Chrome","Se você abriu por dentro de outro app, toque nos três pontinhos e escolha “Abrir no Chrome”.","🌐"],["Toque no menu do Chrome","São os três pontinhos no canto superior direito da tela.",GI.dots],["Escolha “Adicionar à tela inicial”","Em alguns aparelhos o nome é “Instalar app”. Deslize o menu se não achar de primeira.",GI.plus],["Confirme em “Adicionar” ou “Instalar”","O ícone aparece na sua tela inicial. Em alguns celulares ele fica na gaveta de apps; é só segurar e arrastar para a tela inicial.","✅"]]];
+function gt(i){GT=i;guide()}
+function guideOff(){$("guide").style.display="none";try{localStorage.setItem("rec-guide","1")}catch(e){}}
+function guide(first){var g=$("guide");
+if(first===true){var seen=0;try{seen=localStorage.getItem("rec-guide")}catch(e){}if(seen||standalone())return}
+var ic=document.querySelector('link[rel="apple-touch-icon"]');
+g.innerHTML='<div class="gw"><img class="gi" alt="" src="'+(ic?ic.href:"")+'"><h1>Instale o app na sua tela inicial</h1><p class="gs">Leva menos de 1 minuto. Depois é só tocar no ícone para abrir as receitas, como um app de verdade.</p><div class="gt"><button class="'+(GT===0?"on":"")+'" onclick="gt(0)">iPhone</button><button class="'+(GT===1?"on":"")+'" onclick="gt(1)">Android</button></div><ol class="gl">'+GS[GT].map(function(s,n){return '<li><span class="gn">'+(n+1)+'</span><div><b>'+s[0]+'</b><p>'+s[1]+'</p></div><span class="gico">'+s[2]+'</span></li>'}).join("")+'</ol><button class="gb" onclick="guideOff()">Entrar no app</button></div>';
+g.style.display="block";g.scrollTop=0}
+var SEEN=[];try{SEEN=JSON.parse(localStorage.getItem("rec-seen")||"[]")}catch(e){}
+function seeIt(id){SEEN=[id].concat(SEEN.filter(function(x){return x!==id})).slice(0,10);try{localStorage.setItem("rec-seen",JSON.stringify(SEEN))}catch(e){}}
+var DONE=[];try{DONE=JSON.parse(localStorage.getItem("rec-done")||"[]")}catch(e){}
+function dnSave(){try{localStorage.setItem("rec-done",JSON.stringify(DONE))}catch(e){}}
+function dday(id){var d=DONE.find(function(x){return x.id===id});return d?new Date(d.t).toLocaleDateString("pt-BR",{day:"2-digit",month:"2-digit"}):""}
+function markDone(id){DONE=DONE.filter(function(x){return x.id!==id});DONE.unshift({id:id,t:Date.now()});dnSave();draw()}
+function credit(){return '<div class="cr">mourasamp · <a href="https://instagram.com/lggmoura" target="_blank" rel="noopener">@lggmoura</a> · <button onclick="guide()">Instalar app</button></div>'}
 function mine(){var l=R.filter(function(r){return r.cat==="Minhas"});return '<h2 class="t">Minhas receitas</h2>'+(l.length?l.map(row).join(""):'<p class="empty">Você ainda não criou nenhuma receita. Toque no + para criar a primeira.</p>')}
 function shop(){var h='<h2 class="t">🛒 Lista de compras</h2>';
 if(!SH.length)return h+'<p class="empty">Sua lista está vazia. Abra uma receita e toque em “Adicionar à lista”.</p>';
 SH.forEach(function(s,n){h+='<div class="ing '+(s.ok?"ok":"")+'"><button style="display:flex;gap:12px;align-items:center;flex:1;text-align:left" onclick="SH['+n+'].ok=!SH['+n+'].ok;shSave();draw()"><i>'+(s.ok?"✓":"")+'</i><span>'+esc(s.t)+'<small style="display:block;color:var(--mute);font-size:12px">'+esc(s.r)+'</small></span></button><button aria-label="Remover item" onclick="SH.splice('+n+',1);shSave();draw()">✕</button></div>'});
 return h+'<div class="btns"><button onclick="SH=SH.filter(function(s){return!s.ok});shSave();draw()">Limpar comprados</button><button onclick="SH=[];shSave();draw()">Limpar tudo</button></div>'}
 function fmt(n){n=Math.round(n*2)/2;return String(n).replace(".",",")}
-function go(v,x){S.conf=0;S.step=0;S.added=0;if(v!=="detail")unwake();S.v=v;if(v==="detail"){S.from=x.from;S.id=x.id;S.sv=R.find(function(r){return r.id===x.id}).sv;S.chk={}}
+function go(v,x){S.conf=0;S.step=0;S.added=0;if(v!=="detail")unwake();S.v=v;if(v==="detail"){S.from=x.from;S.id=x.id;seeIt(x.id);S.sv=R.find(function(r){return r.id===x.id}).sv;S.chk={}}
 if(v==="lib"||v==="home"){S.cat=null}window.scrollTo(0,0);draw()}
 function pickCat(c){S.cat=S.cat===c?null:c;S.v=S.v==="home"?"home":"list";draw()}
 function tog(id,ev){ev.stopPropagation();saved.has(id)?saved.delete(id):saved.add(id);persist();draw()}
 function heart(r){var on=saved.has(r.id);return '<span class="heart" role="button" tabindex="0" aria-label="'+(on?"Remover das salvas":"Salvar receita")+'" onclick="tog('+r.id+',event)">'+(on?"❤️":"🤍")+'</span>'}
 function pic(r,c){return '<div class="pic '+(c||"")+'" style="background:'+r.bg+'">'+r.e+'</div>'}
-function big(r){return '<div class="big" role="button" tabindex="0" onclick="go(\'detail\',{id:'+r.id+',from:S.v})">'+pic(r)+heart(r)+'<h3>'+esc(r.name)+'</h3><div class="meta"><span>⏱ '+r.t+' min</span><span>'+r.lv+'</span></div><p>'+esc(r.d)+'</p></div>'}
+function big(r,h){return '<div class="big" role="button" tabindex="0" onclick="go(\'detail\',{id:'+r.id+',from:S.v})">'+pic(r)+heart(r)+'<h3>'+esc(r.name)+'</h3><div class="meta"><span>⏱ '+r.t+' min</span><span>'+r.lv+'</span></div><p>'+esc(r.d)+'</p>'+(h?'<div class="meta" style="margin-top:4px"><b>✓ Feita em '+dday(r.id)+'</b></div>':'')+'</div>'}
 function row(r){return '<button class="row" onclick="go(\'detail\',{id:'+r.id+',from:S.v})">'+pic(r)+'<div style="flex:1"><h3>'+esc(r.name)+'</h3><div class="meta" style="margin:2px 0 0"><span>⏱ '+r.t+' min</span><span>'+r.lv+'</span>'+(r.kcal?'<span>'+r.kcal+' kcal</span>':'')+'</div></div><span style="font-size:18px">'+(saved.has(r.id)?"❤️":"")+'</span></button>'}
 function bar(){var pc=SH.filter(function(s){return!s.ok}).length;return '<div class="top"><label class="search"><span aria-hidden="true">🔍</span><input id="q" type="search" placeholder="Pesquisar por receita ou ingrediente" value="'+esc(S.q)+'" oninput="S.q=this.value;draw(true)"></label></div>'}
 function cats(){var h='<div class="cats">';Object.keys(CAT).forEach(function(c){if(!R.some(function(r){return r.cat===c}))return;h+='<button class="cat '+(S.cat===c?"on":"")+'" onclick="pickCat(\''+c+'\')"><span style="background:'+CAT[c][1]+'">'+CAT[c][0]+'</span>'+c+'</button>'});return h+'</div>'}
-function home(){var l=list();return bar()+cats()+'<h2 class="t">'+(S.cat||"Top receitas")+'</h2>'+(l.length?'<div class="rail">'+l.map(big).join("")+'</div>':'<p class="empty">Nenhuma receita encontrada.</p>')}
+function home(){var l=list(),sn=SEEN.map(function(id){return R.find(function(r){return r.id===id})}).filter(Boolean),hd=DONE.map(function(x){return R.find(function(r){return r.id===x.id})}).filter(Boolean);return bar()+cats()+'<h2 class="t">'+(S.cat||"Top receitas")+'</h2>'+(l.length?'<div class="rail">'+l.map(function(r){return big(r)}).join("")+'</div>':'<p class="empty">Nenhuma receita encontrada.</p>')+(S.cat?'':'<h2 class="t" style="margin-top:14px">Vistas recentemente</h2>'+(sn.length?'<div class="rail">'+sn.map(function(r){return big(r)}).join("")+'</div>':'<p class="empty" style="padding:18px 10px">As receitas que você abrir aparecem aqui.</p>')+'<h2 class="t" style="margin-top:14px">Feitas anteriormente</h2>'+(hd.length?'<div class="rail">'+hd.map(function(r){return big(r,1)}).join("")+'</div>':'<p class="empty" style="padding:18px 10px">As receitas que você marcar como feitas aparecem aqui.</p>'))}
 function lib(){var h='<h2 class="t">Biblioteca de receitas</h2><div class="lib">';Object.keys(CAT).forEach(function(c){var n=R.filter(function(r){return r.cat===c}).length;if(!n)return;h+='<button class="libc" style="background:'+CAT[c][1]+';color:#1D2B24" onclick="S.cat=\''+c+'\';go(\'list\')"><span><h3>'+c+'</h3><small>'+n+(n>1?" receitas":" receita")+'</small></span><b>'+CAT[c][0]+'</b></button>'});return h+'</div>'}
 function lst(){var l=list();return bar()+'<h2 class="t">'+(S.cat||"Resultados")+'</h2>'+(l.length?l.map(row).join(""):'<p class="empty">Nenhuma receita encontrada.</p>')}
 function sav(){var l=R.filter(function(r){return saved.has(r.id)});return '<h2 class="t">Receitas salvas</h2>'+(l.length?l.map(row).join(""):'<p class="empty">Toque no coração de uma receita para salvá-la aqui.</p>')}
@@ -177,7 +211,7 @@ h+='<h1 style="font-size:28px">'+esc(r.name)+'</h1><div class="chips"><span clas
 if(r.kcal||r.p||r.c)h+='<div class="stats" style="margin-top:16px">'+(r.kcal?'<div class="stat"><b>'+mx(r.kcal)+'</b><span>kcal</span></div>':'')+(r.p?'<div class="stat"><b>'+mx(r.p)+' g</b><span>de proteína</span></div>':'')+(r.c?'<div class="stat"><b>'+mx(r.c)+' g</b><span>de carboidrato</span></div>':'')+'</div><p class="capt">'+(S.sv>1?"Total para "+S.sv+" porções":"Valores por porção")+'</p>';
 h+='<div class="sec"><h2>Ingredientes</h2><div class="step-btn"><button aria-label="Menos porções" onclick="S.sv=Math.max(1,S.sv-1);draw()">−</button><span>'+S.sv+(S.sv>1?" porções":" porção")+'</span><button aria-label="Mais porções" onclick="S.sv++;draw()">+</button></div></div>';
 r.ing.forEach(function(i,n){var ok=S.chk[n];h+='<button class="ing '+(ok?"ok":"")+'" onclick="S.chk['+n+']=!S.chk['+n+'];draw()"><i>'+(ok?"✓":"")+'</i><span>'+(i.q?fmt(i.q*k)+(i.u==="g"?"g":i.u?" "+cap(i.u):"")+" ":"")+esc(cap(i.n))+'</span></button>'});
-h+='<button class="del" style="margin-top:12px" onclick="'+(S.added?"go('shop')":"toShop()")+'">'+(S.added?"✓ Adicionado — ver lista de compras":Object.keys(S.chk).some(function(x){return S.chk[x]})?"🛒 Adicionar os itens não marcados à lista":"🛒 Adicionar todos os ingredientes à lista")+'</button>';var tot=r.st.length,c=Math.min(S.step||0,tot-1),sec=stepTime(r.st[c]);h+='<div class="sec"><h2>Modo de preparo</h2><span style="color:var(--mute);font-size:14px">Passo '+(c+1)+' de '+tot+(WL?" · ☀️ Tela ativa":"")+'</span></div><div class="prog">'+r.st.map(function(x,j){return '<i class="'+(j<=c?"on":"")+'"></i>'}).join("")+'</div><div class="stepc"><b>'+(c+1)+'</b><div><p>'+esc(cap(r.st[c]))+'</p>'+(sec?'<button class="tmr" onclick="startT('+sec+')">⏱ Iniciar timer de '+lblT(sec)+'</button>':'')+'</div></div><div class="btns"><button '+(c?'':'disabled ')+'onclick="stp('+(c-1)+')">← Anterior</button><button class="go" onclick="stp('+(c<tot-1?c+1:0)+')">'+(c<tot-1?"Próximo passo →":"Recomeçar ↺")+'</button></div>';
+h+='<button class="del" style="margin-top:12px" onclick="'+(S.added?"go('shop')":"toShop()")+'">'+(S.added?"✓ Adicionado — ver lista de compras":Object.keys(S.chk).some(function(x){return S.chk[x]})?"🛒 Adicionar os itens não marcados à lista":"🛒 Adicionar todos os ingredientes à lista")+'</button>';var tot=r.st.length,c=Math.min(S.step||0,tot-1),sec=stepTime(r.st[c]);h+='<div class="sec"><h2>Modo de preparo</h2><span style="color:var(--mute);font-size:14px">Passo '+(c+1)+' de '+tot+(WL?" · ☀️ Tela ativa":"")+'</span></div><div class="prog">'+r.st.map(function(x,j){return '<i class="'+(j<=c?"on":"")+'"></i>'}).join("")+'</div><div class="stepc"><b>'+(c+1)+'</b><div><p>'+esc(cap(r.st[c]))+'</p>'+(sec?'<button class="tmr" onclick="startT('+sec+')">⏱ Iniciar timer de '+lblT(sec)+'</button>':'')+'</div></div><div class="btns"><button '+(c?'':'disabled ')+'onclick="stp('+(c-1)+')">← Anterior</button><button class="go" onclick="stp('+(c<tot-1?c+1:0)+')">'+(c<tot-1?"Próximo passo →":"Recomeçar ↺")+'</button></div>';h+='<button class="tmr" style="width:100%;margin-top:12px;padding:12px" onclick="markDone('+r.id+')">'+(dday(r.id)?"✓ Feita em "+dday(r.id)+" · marcar de novo":"✅ Marcar como feita")+'</button>';
 if(r.tips&&r.tips.length)h+='<div class="sec"><h2>Benefícios e dicas</h2></div><div class="note"><ul>'+r.tips.map(function(t){return '<li>'+esc(cap(t))+'</li>'}).join("")+'</ul></div>';
 h+='<button class="del" style="margin-top:22px;background:var(--pri);color:var(--priink)" onclick="openForm('+r.id+')">✏️ Editar receita</button>';h+='<button class="del" onclick="S.conf==='+r.id+'?delR('+r.id+'):(S.conf='+r.id+',draw())">'+(S.conf===r.id?"Toque de novo para confirmar":"🗑 Remover receita")+'</button>';return h}
 function draw(keep){var v=S.v,m=$("app");
@@ -209,7 +243,7 @@ var ing=$("fi").value.split("\n").map(function(s){return s.trim()}).filter(Boole
 var st=$("fs").value.split("\n").map(function(s){return s.trim()}).filter(Boolean).map(function(s){return cap(s)});
 var id=Date.now();R.push({id:id,name:n,e:"🍽️",cat:"Minhas",t:+$("ft").value||15,lv:"Fácil",bg:"#D5E8F7",sv:1,d:"Receita adicionada por você.",ing:ing.length?ing:[{q:null,n:"Sem ingredientes informados"}],st:st.length?st:["Sem modo de preparo informado."],tips:[]});
 keep();["fn","fi","fs"].forEach(function(i){$(i).value=""});dlg.close();S.q="";go("detail",{id:id,from:"home"})}
-draw();
+draw();guide(true);
 </script>
 </body>
 </html>

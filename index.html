@@ -130,6 +130,9 @@ dialog input,dialog textarea,dialog select{width:100%;border:1px solid var(--lin
 #toast{position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:999px;font-weight:700;font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:7;max-width:90%;text-align:center}#toast.on{opacity:1}
 nav button.n{padding:6px 12px;border-radius:12px;gap:2px}nav button.n.on{background:none;color:var(--pri)}
 nav button.n span{display:grid;position:relative;font-size:12px}nav .bd{position:absolute;top:-4px;right:-9px}nav .add{border-radius:16px}
+nav{padding-bottom:max(8px,calc(env(safe-area-inset-bottom,0px) - 16px))}
+#app{padding-bottom:calc(88px + max(8px,calc(env(safe-area-inset-bottom,0px) - 16px)))}
+#toast,#tbar{bottom:calc(84px + max(8px,calc(env(safe-area-inset-bottom,0px) - 16px)))}
 .rows{display:grid;gap:8px}.rw{display:flex;gap:8px}.rw input{width:auto;flex:1;min-width:0}
 .rm{flex:none;width:44px;border-radius:14px;background:var(--bg);border:1px solid var(--line);color:var(--mute)}
 .ad{margin-top:8px;width:100%;padding:11px;border-radius:12px;border:1.5px dashed var(--pri);color:var(--pri);font-weight:700}
